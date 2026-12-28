@@ -76,7 +76,7 @@ En la Capa 1, la búsqueda vectorial ubica el fragmento correcto con un MRR de 0
 *   **LLM Engine:** Google Gemini: 2.5 Flash para rewriting, guardrail, reranking, generación y auditoría; 2.5 Pro solo para la reparación.
 *   **Vector Database:** Neon (PostgreSQL + pgvector + HNSW).
 *   **API Framework:** FastAPI (Estructura de servicios desacoplados).
-*   **UI Framework:** Streamlit (Panel de control con métricas de auditoría).
+*   **Frontend:** Next.js en [`frontend/`](frontend/README.md), pensado para Vercel. La interfaz original en Streamlit (`app/ui.py`) sigue disponible.
 *   **Embeddings:** Sentence-Transformers (`paraphrase-multilingual-MiniLM-L12-v2`).
 
 ---
@@ -86,7 +86,8 @@ En la Capa 1, la búsqueda vectorial ubica el fragmento correcto con un MRR de 0
 ```text
 ├── app/
 │   ├── main.py         # Entry point (FastAPI Controllers)
-│   └── ui.py           # Frontend (Streamlit)
+│   └── ui.py           # Interfaz original (Streamlit)
+├── frontend/           # Interfaz web (Next.js, para Vercel)
 ├── core/
 │   ├── database.py     # Connection Pooling Manager
 │   ├── orchestrator.py # RAG Pipeline Orchestrator
