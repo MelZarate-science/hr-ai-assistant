@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import documents from "../content/documents.json" with { type: "json" };
-import { displayAnswer, keyPhrases, parseStep, verdictOf } from "./audit.ts";
-import { markPhrases, parsePolicy } from "./policy.ts";
+import { displayAnswer, parseStep, verdictOf } from "./audit.ts";
+import { evidenceLines } from "./evidence.ts";
+import { parsePolicy } from "./policy.ts";
 import { recordedAnswer } from "./recorded.ts";
-import { SUGGESTIONS } from "./suggestions.ts";
+import { STARTERS, SUGGESTIONS } from "./suggestions.ts";
 import type { AskResponse } from "./types.ts";
 
 const base: AskResponse = {
@@ -54,10 +55,32 @@ test("quita la línea de fuente solo cuando hay fuentes estructuradas", () => {
   assert.match(displayAnswer({ ...base, sources: [] }), /Fuente/);
 });
 
-test("marca coincidencias literales y respeta palabras completas", () => {
-  assert.deepEqual(keyPhrases("**Días:** son **14 días**."), ["Días", "14 días"]);
-  const hits = markPhrases("Son 14 días, no 114 días.", ["14 días"]).filter((s) => s.hit);
-  assert.equal(hits.length, 1);
+const rse = documents.find((d) => d.id === "PROGRAMA_RSE_V2")!.text;
+const requisitos =
+  "Techo para Todos pide una **antigüedad mínima de 3 meses**. Cuidado Verde es para colaboradores activos **sin restricción de antigüedad**.";
+
+test("marca las líneas que respaldan la respuesta", () => {
+  assert.deepEqual(evidenceLines(rse, requisitos), [
+    "Ser colaborador activo con una antigüedad mínima de 3 meses.",
+    "Antigüedad mínima de 6 meses.",
+    "Ser colaborador activo (sin restricción de antigüedad).",
+  ]);
+  assert.deepEqual(evidenceLines(rse, "El comedor subvenciona el almuerzo."), []);
+});
+
+test("solo marca lo que está en los fragmentos leídos", () => {
+  const content = "**1. Ser colaborador activo (sin restricción de antigüedad).**";
+  assert.deepEqual(evidenceLines(rse, requisitos, [{ source: "PROGRAMA_RSE_V2.pdf", content }]), [
+    "Ser colaborador activo (sin restricción de antigüedad).",
+  ]);
+  assert.deepEqual(evidenceLines(rse, requisitos, []), []);
+});
+
+test("un número distinto es otro caso", () => {
+  const vacaciones = documents.find((d) => d.id === "POLITICA_VACACIONES_V2")!.text;
+  assert.deepEqual(evidenceLines(vacaciones, "Te corresponden 28 días corridos de licencia por antigüedad."), [
+    "Antigüedad mayor a 10 años: 28 días corridos de licencia.",
+  ]);
 });
 
 test("parsear un documento no pierde texto", () => {
@@ -71,6 +94,7 @@ test("parsear un documento no pierde texto", () => {
 });
 
 test("todas las sugerencias tienen respuesta grabada", () => {
-  for (const q of SUGGESTIONS.flatMap((g) => g.questions)) assert.ok(recordedAnswer(q), q);
+  for (const q of [...STARTERS, ...SUGGESTIONS.flatMap((g) => g.questions)])
+    assert.ok(recordedAnswer(q), q);
   assert.equal(recordedAnswer("¿Otra cosa?"), null);
 });

@@ -33,9 +33,16 @@ export const SUGGESTIONS = [
   },
 ];
 
-/** Hasta tres preguntas sin hacer, empezando por el mismo tema. */
+/** Ejemplos de la pantalla inicial: uno breve por tema. */
+export const STARTERS = [
+  "¿Cuántos días de licencia dan por matrimonio?",
+  "¿Cuánto me reintegran del gimnasio y cuál es el tope?",
+  "¿Cuáles son los programas de voluntariado activos?",
+];
+
+/** Hasta dos preguntas sin hacer, empezando por el mismo tema. */
 export function nextQuestions(asked: string[], last: string): string[] {
   const same = SUGGESTIONS.find((g) => g.questions.includes(last))?.questions ?? [];
   const all = [...same, ...SUGGESTIONS.flatMap((g) => g.questions)];
-  return [...new Set(all)].filter((q) => !asked.includes(q)).slice(0, 3);
+  return [...new Set(all)].filter((q) => !asked.includes(q)).slice(0, 2);
 }

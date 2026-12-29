@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { displayAnswer, keyPhrases } from "@/lib/audit";
+import { displayAnswer, verdictOf } from "@/lib/audit";
 import { documentIdOf } from "@/lib/policy";
-import { SUGGESTIONS, nextQuestions } from "@/lib/suggestions";
+import { STARTERS, nextQuestions } from "@/lib/suggestions";
 import type { AskResponse, PolicyDocument, Turn } from "@/lib/types";
 import Answer from "./Answer";
 import DocumentPane from "./DocumentPane";
@@ -27,8 +27,10 @@ export default function Assistant({
 }) {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [draft, setDraft] = useState("");
-  const [docId, setDocId] = useState(documents[0].id);
-  const [phrases, setPhrases] = useState<string[]>([]);
+  // Documentos que usó la respuesta que se está mirando; sin ninguno no hay panel.
+  const [shownDocs, setShownDocs] = useState<PolicyDocument[]>([]);
+  const [docId, setDocId] = useState("");
+  const [shown, setShown] = useState<AskResponse | null>(null);
   const [docOpen, setDocOpen] = useState(false); // solo importa en pantallas chicas
   const controller = useRef<AbortController | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -36,16 +38,32 @@ export default function Assistant({
 
   const last = exchanges.at(-1);
   const pending = !!last && !last.response && !last.error;
+  const started = exchanges.length > 0;
+  const suggestions = !started
+    ? STARTERS
+    : pending
+      ? []
+      : nextQuestions(
+          exchanges.map((e) => e.question),
+          last!.question,
+        );
 
   useEffect(() => {
     latest.current?.scrollIntoView({ block: "start" });
   }, [last?.id]);
 
-  function showSource(source: string, response: AskResponse) {
-    const id = documentIdOf(source);
-    if (!documents.some((d) => d.id === id)) return;
-    setDocId(id);
-    setPhrases(keyPhrases(displayAnswer(response)));
+  function showSources(response: AskResponse, source = response.sources[0]) {
+    const used = response.sources.map(documentIdOf);
+    const docs = documents.filter((d) => used.includes(d.id));
+    setShownDocs(docs);
+    setDocId(source ? documentIdOf(source) : "");
+    setShown(response);
+  }
+
+  function closeDocuments() {
+    setDocOpen(false);
+    // En pantallas chicas alcanza con ocultarlo: el botón Documentos lo reabre.
+    if (!window.matchMedia("(max-width: 60rem)").matches) setShownDocs([]);
   }
 
   async function ask(question: string, previous = exchanges) {
@@ -80,7 +98,9 @@ export default function Assistant({
         return;
       }
       settle({ response: data });
-      if (data.sources?.length) showSource(data.sources[0], data);
+      // "No figura en los documentos" no tiene nada que comprobar en el panel.
+      if (["refused", "blocked", "unavailable"].includes(verdictOf(data))) setShownDocs([]);
+      else showSources(data);
     } catch {
       settle({
         error: abort.signal.aborted
@@ -93,21 +113,24 @@ export default function Assistant({
   function reset() {
     controller.current?.abort();
     setExchanges([]);
-    setPhrases([]);
+    setShownDocs([]);
+    setDocOpen(false);
     setDraft("");
     input.current?.focus();
   }
 
   return (
-    <div className="app">
-      <main className="conversation">
+    <div className="app" data-document={shownDocs.length > 0}>
+      <main className="conversation" data-started={started}>
         <header className="bar">
           <h1>Asistente de RRHH</h1>
           <div className="bar-actions">
-            <button className="quiet only-small" onClick={() => setDocOpen(true)}>
-              Documentos
-            </button>
-            {exchanges.length > 0 && (
+            {shownDocs.length > 0 && (
+              <button className="quiet only-small" onClick={() => setDocOpen(true)}>
+                Documentos
+              </button>
+            )}
+            {started && (
               <button className="quiet" onClick={reset}>
                 Reiniciar
               </button>
@@ -122,22 +145,8 @@ export default function Assistant({
         )}
 
         <div className="thread">
-          {exchanges.length === 0 ? (
-            <section className="start">
-              <h2>Pregunta y comprueba la respuesta en el documento oficial</h2>
-              <dl>
-                {SUGGESTIONS.map((group) => (
-                  <div key={group.topic}>
-                    <dt>{group.topic}</dt>
-                    {group.questions.map((q) => (
-                      <dd key={q}>
-                        <button onClick={() => ask(q)}>{q}</button>
-                      </dd>
-                    ))}
-                  </div>
-                ))}
-              </dl>
-            </section>
+          {!started ? (
+            <h2 className="start">Pregunta y comprueba la respuesta en el documento oficial</h2>
           ) : (
             exchanges.map((e) => (
               <article key={e.id} ref={e === last ? latest : undefined}>
@@ -148,7 +157,7 @@ export default function Assistant({
                       response={e.response}
                       documents={documents}
                       onOpenSource={(source) => {
-                        showSource(source, e.response!);
+                        showSources(e.response!, source);
                         setDocOpen(true);
                       }}
                     />
@@ -174,18 +183,7 @@ export default function Assistant({
             ))
           )}
 
-          {last && !pending && (
-            <nav className="next" aria-label="Más preguntas">
-              {nextQuestions(
-                exchanges.map((e) => e.question),
-                last.question,
-              ).map((q) => (
-                <button key={q} onClick={() => ask(q)}>
-                  {q}
-                </button>
-              ))}
-            </nav>
-          )}
+          {started && <Suggestions questions={suggestions} onAsk={ask} />}
         </div>
 
         <form
@@ -214,17 +212,41 @@ export default function Assistant({
             Preguntar
           </button>
         </form>
+
+        {!started && <Suggestions questions={suggestions} onAsk={ask} />}
       </main>
 
-      <DocumentPane
-        documents={documents}
-        currentId={docId}
-        phrases={phrases}
-        open={docOpen}
-        onClose={() => setDocOpen(false)}
-        onSelect={setDocId}
-      />
+      {shown && shownDocs.length > 0 && (
+        <DocumentPane
+          documents={shownDocs}
+          currentId={docId}
+          answer={displayAnswer(shown)}
+          fragments={shown.telemetry?.fragments}
+          open={docOpen}
+          onClose={closeDocuments}
+          onSelect={setDocId}
+        />
+      )}
     </div>
+  );
+}
+
+function Suggestions({
+  questions,
+  onAsk,
+}: {
+  questions: string[];
+  onAsk: (question: string) => void;
+}) {
+  if (!questions.length) return null;
+  return (
+    <nav className="suggestions" aria-label="Preguntas de ejemplo">
+      {questions.map((q) => (
+        <button key={q} onClick={() => onAsk(q)}>
+          {q}
+        </button>
+      ))}
+    </nav>
   );
 }
 

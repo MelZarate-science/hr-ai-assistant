@@ -25,19 +25,4 @@ export function parsePolicy(text: string): Block[] {
   return blocks;
 }
 
-/** Parte un texto en tramos y marca los que coinciden literalmente con una frase. */
-export function markPhrases(text: string, phrases: string[]): { text: string; hit: boolean }[] {
-  if (!phrases.length) return [{ text, hit: false }];
-  const alternatives = [...phrases]
-    .sort((a, b) => b.length - a.length)
-    .map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-    .join("|");
-  // Sin límites de palabra, "14 días" también marcaría parte de "114 días".
-  const re = new RegExp(`(?<![\\p{L}\\p{N}])(${alternatives})(?![\\p{L}\\p{N}])`, "giu");
-  return text
-    .split(re)
-    .map((part, i) => ({ text: part, hit: i % 2 === 1 }))
-    .filter((s) => s.text);
-}
-
 export const documentIdOf = (source: string) => source.replace(/\.[a-z]+$/i, "");
