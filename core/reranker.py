@@ -2,6 +2,31 @@ from core.llm import LLMManager, LLMError
 import json
 import re
 
+def _section(chunk: str) -> str | None:
+    """Prefijo "[CONTEXTO: documento > seccion]" que agrega la ingesta."""
+    header, separator, _ = chunk.partition("]\n")
+    return header if separator else None
+
+
+def expand_to_sections(ids: list[int], chunks: list[str], sources: list[str]) -> list[int]:
+    """Suma los demas fragmentos de las secciones elegidas.
+
+    El reranker tiende a quedarse solo con la opcion que el empleado cumple
+    (ej: un unico programa de voluntariado) y la respuesta omite las otras sin
+    que la auditoria lo note, porque solo ve el contexto elegido. Una seleccion
+    vacia sigue vacia.
+    """
+    expanded = list(ids)
+    for selected in ids:
+        section = _section(chunks[selected])
+        if section is None:
+            continue
+        for i, chunk in enumerate(chunks):
+            if i not in expanded and sources[i] == sources[selected] and _section(chunk) == section:
+                expanded.append(i)
+    return expanded
+
+
 class HRReranker:
     """Expert neural reranker to filter and prioritize HR context."""
     def __init__(self):
@@ -18,8 +43,9 @@ class HRReranker:
         
         numbered_chunks = ""
         for i, chunk in enumerate(chunks):
-            # Proporcionamos suficiente contexto para que el reranker decida
-            numbered_chunks += f"ID:{i} | {chunk[:600]}\n"
+            # Fragmento completo: superan los 600 caracteres por el prefijo de
+            # contexto, y recortarlos escondia requisitos que estan al final.
+            numbered_chunks += f"ID:{i} | {chunk}\n"
 
         prompt = f"""Instrucción: Actúa como un experto en clasificación de documentos de RRHH.
 Tu tarea es analizar la 'Pregunta' y los 'Fragmentos' para seleccionar los que la contestan específicamente.
