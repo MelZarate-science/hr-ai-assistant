@@ -77,7 +77,8 @@ En la Capa 1, la búsqueda vectorial ubica el fragmento correcto con un MRR de 0
 *   **Vector Database:** Neon (PostgreSQL + pgvector + HNSW).
 *   **API Framework:** FastAPI (Estructura de servicios desacoplados).
 *   **Frontend:** Next.js en [`frontend/`](frontend/README.md), pensado para Vercel. La interfaz original en Streamlit (`app/ui.py`) sigue disponible.
-*   **Embeddings:** Sentence-Transformers (`paraphrase-multilingual-MiniLM-L12-v2`).
+*   **Embeddings:** `paraphrase-multilingual-MiniLM-L12-v2` en ONNX Runtime (cuantizado), sin PyTorch, para que el backend entre en 512 MB de RAM.
+*   **Deploy:** backend en Render con [`render.yaml`](render.yaml) (New > Blueprint) y frontend en Vercel con Root Directory `frontend`.
 
 ---
 
