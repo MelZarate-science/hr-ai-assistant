@@ -1,6 +1,6 @@
 # HR AI Assistant (RAG + Audit Architecture) 🤖💼
 
-![Demo del Asistente](assets/demo_asistente.png)
+![Infografía: los 8 pasos del motor RAG y los pilares del proyecto](assets/demo_asistente.png)
 
 > **Enterprise-grade RAG system for HR Knowledge Management.**
 >
@@ -69,6 +69,7 @@ En la Capa 1, la búsqueda vectorial ubica el fragmento correcto con un MRR de 0
 - **Preguntas sin respuesta en los documentos:** es la categoría más débil (3/5 en el Run 8). Una falla es el no determinismo del reranker; la otra es una decisión de producto abierta: ante una pregunta por el saldo personal de vacaciones, ¿explicar la regla general o abstenerse?
 - **El juez y el generador son el mismo modelo**, lo que puede inflar el groundedness.
 - **El groundedness no mide si la respuesta está completa:** compara la respuesta con los fragmentos elegidos. Si falta información, el puntaje puede ser 100 % igual.
+- **Las respuestas pueden variar:** la misma pregunta a veces sale bien y a veces no. En la web publicada, una pregunta sobre requisitos de voluntariado salió bien en 4 de 6 pruebas; en las otras dos el modelo tenía los fragmentos correctos, pero dijo que faltaba información. Conviene comprobar la respuesta en el documento.
 - **La API no tiene autenticación ni límite de uso:** cualquiera con el enlace consume la cuota de Gemini.
 - **Las respuestas esperadas del golden set son un borrador** pendiente de revisión humana (campo `revisado_por_humano`).
 - **La auditoría en línea suma latencia:** cuando se activa la reparación, la respuesta tarda entre 34 y 66 s.
@@ -159,4 +160,4 @@ Con cada respuesta:
 Este proyecto ha sido refactorizado siguiendo estándares de ingeniería de software de alto nivel: **Separación de Responsabilidades (SoC)**, **Patrones de Diseño (Singleton, Repository)**, **Optimización de Recursos (Connection Pooling)**, y un **Motor RAG Resiliente (Auto-Repair)**. Es una solución diseñada para ser transparente y auditable; sus limitaciones conocidas están documentadas en la sección de Evaluación.
 
 ---
-*Desarrollado como una solución de IA confiable, transparente y auditable para entornos corporativos de alta demanda.*
+*Proyecto personal de IA confiable, transparente y auditable.*

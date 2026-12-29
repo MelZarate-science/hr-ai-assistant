@@ -27,7 +27,7 @@ Otros comandos: `npm test`, `npm run typecheck` y `npm run sync`, que regenera `
 3. Despliega. Sin variables queda en modo demostración.
 4. Para el modo en vivo, agrega `BACKEND_URL` y vuelve a desplegar.
 
-La API necesita su propio hosting: carga un modelo de embeddings en memoria. Hoy `/ask` no tiene autenticación ni límite de uso, y cada consulta gasta cuota de Gemini, así que conviene agregar un límite antes de publicarla.
+La API necesita su propio hosting: carga un modelo de embeddings en memoria. Hoy `/ask` no tiene autenticación ni límite de uso, y cada consulta gasta cuota de Gemini, así que cualquiera con el enlace puede agotarla. Agregar un límite está pendiente.
 
 ## Limitaciones
 
