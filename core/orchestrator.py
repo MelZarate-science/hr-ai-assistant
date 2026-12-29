@@ -86,6 +86,7 @@ class RAGOrchestrator:
         # CHUNK_SIZE crecen mas adelante.
         rows = []
         used_sources = []
+        fragments = []
         current_chars = 0
         for chunk, source in zip(best_chunks, best_sources):
             clean_chunk = chunk.replace("\n", " ").strip()
@@ -102,10 +103,13 @@ class RAGOrchestrator:
                 break
             rows.append(row)
             used_sources.append(source)
+            fragments.append({"source": source, "content": chunk.split("]\n", 1)[-1]})
             current_chars += len(row)
 
         context = f"HR_Knowledge[{len(rows)}]{{source,content}}:\n" + "".join(rows)
         sources = list(dict.fromkeys(used_sources))
+        # Lo que leyo el modelo: la interfaz lo usa para marcar la evidencia.
+        telemetry["fragments"] = fragments
 
         # 5. Answer Generation
         s4 = time.perf_counter()

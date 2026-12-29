@@ -1,6 +1,6 @@
 # Frontend del Asistente de RRHH
 
-Interfaz en Next.js: la conversación a la izquierda y el documento oficial a la derecha, con las frases clave de la respuesta resaltadas en el texto. Cada respuesta incluye su auditoría (veracidad, calidad y recorrido del pipeline).
+Interfaz en Next.js: una conversación que, al responder, muestra al lado los documentos que usó, con las líneas que respaldan la respuesta subrayadas. Cada respuesta incluye sus métricas (veracidad, relevancia, claridad y utilidad) y el recorrido del pipeline.
 
 ## Dos modos
 
@@ -27,9 +27,9 @@ Otros comandos: `npm test`, `npm run typecheck` y `npm run sync`, que regenera `
 3. Despliega. Sin variables queda en modo demostración.
 4. Para el modo en vivo, agrega `BACKEND_URL` y vuelve a desplegar.
 
-La API necesita su propio hosting: carga un modelo de `sentence-transformers` en memoria. Hoy `/ask` no tiene autenticación ni límite de uso, y cada consulta gasta cuota de Gemini, así que conviene agregar un límite antes de publicarla.
+La API necesita su propio hosting: carga un modelo de embeddings en memoria. Hoy `/ask` no tiene autenticación ni límite de uso, y cada consulta gasta cuota de Gemini, así que conviene agregar un límite antes de publicarla.
 
 ## Limitaciones
 
-- La API devuelve qué documento usó, pero no qué fragmento. El resaltado busca en el documento las frases en negrita de la respuesta; si el modelo parafrasea, no hay nada que resaltar.
+- El subrayado compara el texto de la respuesta con las líneas de los fragmentos que leyó el modelo (`lib/evidence.ts`). No es una cita del modelo: si parafrasea mucho puede faltar una línea, y también puede sobrar alguna.
 - La API no expone el estado (respondida, bloqueada, sin información). `lib/audit.ts` lo deduce del texto, así que hay que actualizarlo si cambian los mensajes del backend.

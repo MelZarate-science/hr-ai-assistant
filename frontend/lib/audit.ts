@@ -63,11 +63,3 @@ export function displayAnswer(r: AskResponse): string {
   if (!r.sources.length) return r.answer.trim();
   return r.answer.trim().replace(/\n+[*_\s]*fuentes?:[^\n]*$/i, "").trim();
 }
-
-/** Frases en negrita de la respuesta: son las que se buscan en el documento. */
-export function keyPhrases(answer: string): string[] {
-  const found = [...answer.matchAll(/\*\*(.+?)\*\*/g)]
-    .map((m) => m[1].replace(/^[\s"“]+|[\s"”.:,;]+$/g, ""))
-    .filter((p) => p.length >= 3);
-  return [...new Set(found)];
-}

@@ -30,7 +30,22 @@ export default function Answer({
 }) {
   const verdict = verdictOf(response);
   const { label, tone } = VERDICTS[verdict];
-  const hasScore = ["verified", "repaired", "unsupported"].includes(verdict);
+  const { grading } = response;
+  const metrics: [name: string, value: string, hint: string][] = [];
+  if (["verified", "repaired", "unsupported"].includes(verdict)) {
+    metrics.push([
+      "Veracidad",
+      `${number(response.groundedness_score * 100)} %`,
+      "Groundedness: cuánto de la respuesta está respaldado por los fragmentos leídos",
+    ]);
+    if (wasGraded(response)) {
+      metrics.push(
+        ["Relevancia", `${grading.relevance}/5`, "Si contesta lo que se preguntó"],
+        ["Claridad", `${grading.clarity}/5`, "Si se entiende"],
+        ["Utilidad", `${grading.usefulness}/5`, "Si sirve para resolver la consulta"],
+      );
+    }
+  }
 
   return (
     <>
@@ -57,10 +72,20 @@ export default function Answer({
         </p>
       )}
 
+      {metrics.length > 0 && (
+        <dl className="metrics" aria-label="Métricas de la respuesta">
+          {metrics.map(([name, value, hint]) => (
+            <div key={name} title={hint}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
       <details className="audit" data-tone={tone}>
         <summary>
           <span className="verdict">{label}</span>
-          {hasScore && <span>Veracidad {number(response.groundedness_score * 100)} %</span>}
         </summary>
         <Audit response={response} />
       </details>
@@ -69,7 +94,7 @@ export default function Answer({
 }
 
 function Audit({ response }: { response: AskResponse }) {
-  const { grading, telemetry, reasoning } = response;
+  const { telemetry, reasoning } = response;
   const stages = (telemetry?.steps ?? []).map(parseStep);
   const slowest = Math.max(...stages.map((s) => s.seconds ?? 0), 0.01);
   const total = telemetry?.total_time ? parseFloat(telemetry.total_time) : NaN;
@@ -80,23 +105,6 @@ function Audit({ response }: { response: AskResponse }) {
         <p>La primera versión no pasó la auditoría, así que se reescribió antes de mostrarla.</p>
       )}
       {reasoning && <p>{reasoning}</p>}
-
-      {wasGraded(response) && (
-        <dl className="grades">
-          {(
-            [
-              ["Relevancia", grading.relevance],
-              ["Claridad", grading.clarity],
-              ["Utilidad", grading.usefulness],
-            ] as const
-          ).map(([name, value]) => (
-            <div key={name}>
-              <dt>{name}</dt>
-              <dd>{value} de 5</dd>
-            </div>
-          ))}
-        </dl>
-      )}
 
       {stages.length > 0 && (
         <table className="trace">
