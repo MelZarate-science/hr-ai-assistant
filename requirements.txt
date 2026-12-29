@@ -5,7 +5,9 @@ uvicorn
 streamlit
 psycopg2-binary
 pgvector
-sentence-transformers
+onnxruntime
+sentencepiece
+huggingface_hub
 pydantic
 python-dotenv
 requests

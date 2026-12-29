@@ -1,0 +1,27 @@
+# Backend en el plan gratuito de Render (512 MB de RAM).
+# En Render: New > Blueprint > este repositorio.
+services:
+  - type: web
+    name: hr-ai-assistant-api
+    runtime: python
+    plan: free
+    region: virginia # cerca de la base de datos
+    branch: main
+    buildCommand: pip install -r requirements.txt && python scripts/download_model.py
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      # Los secretos se cargan en el panel de Render, nunca en este archivo.
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: FLASH_MODEL
+        value: gemini-3.5-flash-lite
+      - key: PRO_MODEL
+        value: gemini-3.5-flash
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      # Dentro del proyecto, para que el modelo bajado en el build llegue al arranque.
+      - key: HF_HOME
+        value: /opt/render/project/src/.hf-cache

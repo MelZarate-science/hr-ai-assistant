@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     FLASH_MODEL: str = "gemini-2.5-flash"
     
     EMBEDDING_MODEL: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    # Variante ONNX cuantizada, dentro del repositorio del modelo (118 MB).
+    EMBEDDING_ONNX_FILE: str = "onnx/model_quint8_avx2.onnx"
 
     # Toggles para ahorrar cuota
     ENABLE_GUARDRAILS: bool = True

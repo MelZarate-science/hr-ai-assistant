@@ -18,3 +18,4 @@ Thumbs.db
 # Project specific
 data/processed/
 *.log
+.hf-cache/
