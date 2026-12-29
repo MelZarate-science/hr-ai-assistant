@@ -1,5 +1,6 @@
 import time
 import asyncio
+from core.constants import UNAVAILABLE_MESSAGE
 from core.llm import LLMManager, LLMError
 from core.guardrails import GuardrailManager
 from core.retriever import retriever
@@ -37,7 +38,17 @@ class RAGOrchestrator:
         # 2. Safety Guardrails
         if settings.ENABLE_GUARDRAILS:
             s1 = time.perf_counter()
-            is_safe, t1 = await self.guardrail.validate_query(rewritten_query)
+            try:
+                is_safe, t1 = await self.guardrail.validate_query(rewritten_query)
+            except LLMError as e:
+                # Fail-closed: sin control de ambito no se responde. Pero es una
+                # caida del servicio, no una consulta fuera de ambito.
+                print(f"❌ Guardrail no disponible, la consulta no avanza: {e}")
+                telemetry["steps"].append("2. Guardrail: no disponible")
+                telemetry["total_time"] = f"{time.perf_counter() - overall_start:.2f}s"
+                db_manager.log_interaction(query, rewritten_query, UNAVAILABLE_MESSAGE, False, 0.0, [])
+                return UNAVAILABLE_MESSAGE, [], False, 0.0, False, \
+                       {"relevance": 0, "clarity": 0, "usefulness": 0, "total_score": 0}, telemetry, "No se pudo ejecutar el control de ámbito."
             d1 = time.perf_counter() - s1
             telemetry["durations"]["guardrail"] = f"{d1:.2f}s"
             telemetry["steps"].append(f"2. Guardrail: {t1} tokens | {d1:.2f}s")
@@ -106,10 +117,9 @@ class RAGOrchestrator:
             print(f"❌ Generacion no disponible: {e}")
             telemetry["steps"].append(f"5. Generation: ERROR ({e})")
             telemetry["total_time"] = f"{time.perf_counter() - overall_start:.2f}s"
-            unavailable_answer = "El asistente no está disponible en este momento. Por favor, intentá de nuevo en unos minutos."
-            db_manager.log_interaction(query, rewritten_query, unavailable_answer, False, 0.0, [])
+            db_manager.log_interaction(query, rewritten_query, UNAVAILABLE_MESSAGE, False, 0.0, [])
             return (
-                unavailable_answer,
+                UNAVAILABLE_MESSAGE,
                 [], False, 0.0, False,
                 {"relevance": 0, "clarity": 0, "usefulness": 0, "total_score": 0},
                 telemetry,
