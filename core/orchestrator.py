@@ -4,7 +4,7 @@ from core.constants import UNAVAILABLE_MESSAGE
 from core.llm import LLMManager, LLMError
 from core.guardrails import GuardrailManager
 from core.retriever import retriever
-from core.reranker import reranker
+from core.reranker import reranker, expand_to_sections
 from core.repair import RepairManager
 from core.database import db_manager
 from evaluation.eval_runner import EvalRunner
@@ -69,6 +69,7 @@ class RAGOrchestrator:
         # 4. Neural Reranking (Optimizado a Top-10 para balance velocidad/precisión)
         s3 = time.perf_counter()
         best_ids, t_rerank = await reranker.rerank(rewritten_query, raw_chunks, top_n=10)
+        best_ids = expand_to_sections(best_ids, raw_chunks, all_sources)
         # Se indexa por posicion, no por igualdad de texto: si dos chunks
         # tuvieran contenido identico, buscar la fuente por .index() sobre el
         # texto atribuia siempre la primera coincidencia, no necesariamente la
