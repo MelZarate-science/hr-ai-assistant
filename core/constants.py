@@ -8,6 +8,9 @@ correctamente de responder.
 
 REFUSAL_MESSAGE = "No se encuentra información disponible en los documentos oficiales"
 
+# El frontend reconoce este texto (frontend/lib/audit.ts).
+UNAVAILABLE_MESSAGE = "El asistente no está disponible en este momento. Por favor, intentá de nuevo en unos minutos."
+
 
 # Estados posibles de una consulta. Existen para poder contarlos: sin ellos,
 # una consulta bloqueada por el guardrail era indistinguible de una alucinacion.

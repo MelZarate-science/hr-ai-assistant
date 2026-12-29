@@ -1,4 +1,4 @@
-from core.llm import LLMManager, LLMError
+from core.llm import LLMManager
 from config.settings import settings
 from pathlib import Path
 
@@ -12,16 +12,11 @@ class GuardrailManager:
         with open(self.prompt_path, "r", encoding="utf-8") as f:
             template = f.read()
 
-        try:
-            res, tokens = await self.llm.call(template.format(query=query), temperature=0, use_pro=False)
-        except LLMError as e:
-            # Fail-closed ante un error real de la API: antes, "ERROR_CONEXION"
-            # no contenia ni PASS ni FAIL y la consulta pasaba sin control
-            # durante cualquier caida de Gemini. La estrategia fail-open sigue
-            # aplicando solo a respuestas ambiguas del modelo, no a fallos de
-            # infraestructura.
-            print(f"❌ Guardrail no disponible, bloqueando por seguridad: {e}")
-            return False, 0
+        # Un LLMError se propaga: sin guardrail la consulta no debe avanzar, pero
+        # tampoco se puede afirmar que este fuera de ambito. El orquestador corta
+        # el pipeline e informa que el asistente no esta disponible. La estrategia
+        # fail-open aplica solo a respuestas ambiguas del modelo.
+        res, tokens = await self.llm.call(template.format(query=query), temperature=0, use_pro=False)
 
         # FAIL-OPEN STRATEGY: Solo bloqueamos si el modelo dice explícitamente FAIL.
         # Si la respuesta es ambigua, dejamos pasar la consulta.
